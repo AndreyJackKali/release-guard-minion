@@ -5,6 +5,9 @@
 
 An inspectable, permission-gated **Repository & Web3/OSS Release Readiness Auditor Agent** built directly on **OpenMinion 0.1 (`openminion` Python SDK)** for **Cortensor Hackathon #5**.
 
+- **Live Interactive Showcase (GitHub Pages):** [andreyjackkali.github.io/release-guard-minion](https://andreyjackkali.github.io/release-guard-minion/)
+- **78s HD Demo Video (1280×720 H.264):** [`docs/demo.mp4`](https://andreyjackkali.github.io/release-guard-minion/demo.mp4)
+- **1-Page Printable Judge Brief & Rubric Scorecard:** [`judge-brief.html`](https://andreyjackkali.github.io/release-guard-minion/judge-brief.html)
 - **Building Blocks Tested & OpenMinion `0.1.24` Findings (5 Reproducible Bugs + Pytest Repros):** [`FINDINGS.md`](./FINDINGS.md)
 
 ## What It Does

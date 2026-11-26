@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2306b6d4'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='monospace' font-weight='900' font-size='14' fill='%2303150e'%3ERG%3C/text%3E%3C/svg%3E" />
+  <title>ReleaseGuard Minion v0.2.0 — Permission-Gated Release Auditor on OpenMinion 0.1</title>
+  <meta name="description" content="Inspectable, fail-closed Repository & Web3/OSS Release Readiness Auditor built on OpenMinion 0.1.24 for Cortensor Hackathon #5. 9 SDK building blocks tested, 5 reproducible SDK findings, 11/11 pytest passing." />
+  <style>
+    :root {
+      --bg: #060b14;
+      --bg-elev: #0c1424;
+      --bg-card: #0f1a2e;
+      --bg-code: #070d19;
+      --border: #1e3357;
+      --border-hi: #22d3ee;
+      --text: #eaf0ff;
+      --muted: #93a8cc;
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.14);
+      --mono: 'DejaVu Sans Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.11), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(52, 211, 153, 0.09), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: rgba(15, 26, 46, 0.9);
+      border: 1px solid #21375c;
+      border-radius: 5px;
+      padding: 1px 5px;
+      color: #bae6fd;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 11, 20, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #06b6d4, #10b981);
+      color: #03150e;
+      font-family: var(--mono);
+      font-weight: 900;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+    }
+    .ver-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: var(--cyan);
+      background: #13223d;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #22d3ee, #10b981);
+      color: #04131c;
+      border-color: transparent;
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #67e8f9, #34d399);
+      color: #04131c;
+      border-color: transparent;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 22px 20px 56px;
+    }
+
+    .hero-card {
+      background: linear-gradient(180deg, rgba(15, 26, 46, 0.96), rgba(10, 18, 34, 0.96));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      margin-bottom: 18px;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #67e8f9;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 22px;
+      align-items: center;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 32px;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    h1 span { color: var(--cyan); }
+    .hero-sub {
+      margin: 0 0 16px;
+      color: #b4c6e7;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid #243b64;
+      background: #091224;
+      color: #cbd9f2;
+    }
+    .badge.green { border-color: rgba(52, 211, 153, 0.45); background: var(--green-soft); color: #6ee7b7; }
+    .badge.cyan { border-color: rgba(34, 211, 238, 0.45); background: var(--cyan-soft); color: #67e8f9; }
+    .badge.amber { border-color: rgba(251, 191, 36, 0.45); background: var(--amber-soft); color: #fde68a; }
+    .badge.red { border-color: rgba(248, 113, 113, 0.45); background: var(--red-soft); color: #fca5a5; }
+    .badge.violet { border-color: rgba(167, 139, 250, 0.45); background: var(--violet-soft); color: #ddd6fe; }
+
+    .video-shell {
+      background: #050912;
+      border: 1px solid #25406b;
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .video-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #0c1528;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .dots { display: flex; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .video-shell video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #040812;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .kpi-val.green { color: var(--green); }
+    .kpi-val.cyan { color: var(--cyan); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Pipeline architecture strip */
+    .pipeline-wrap {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .section-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .node-card {
+      background: #0a1324;
+      border: 1px solid #203760;
+      border-radius: 11px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .node-card.tier-read { border-top: 3px solid var(--green); }
+    .node-card.tier-write { border-top: 3px solid var(--amber); }
+    .node-card.tier-danger { border-top: 3px solid var(--red); }
+    .node-card.tier-state { border-top: 3px solid var(--cyan); }
+    .node-kicker {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .node-title { font-size: 14px; font-weight: 700; color: #ffffff; }
+    .node-desc { font-size: 12px; color: var(--muted); line-height: 1.42; }
+
+    /* Interactive Tabs */
+    .tabs-wrap {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 12px 14px;
+      background: #091120;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: #ffffff; background: #101e36; }
+    .tab-btn.active {
+      background: var(--cyan-soft);
+      border-color: rgba(34, 211, 238, 0.55);
+      color: #67e8f9;
+    }
+    .tab-panel { display: none; padding: 18px; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      min-width: 0;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .card p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: #b4c6e7;
+    }
+
+    .sub-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .sub-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid #243b64;
+      background: #0a1324;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .sub-pill:hover { color: #ffffff; border-color: var(--cyan); }
+    .sub-pill.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: #67e8f9;
+    }
+
+    pre.code-block {
+      margin: 0;
+      padding: 13px 14px;
+      background: var(--bg-code);
+      border: 1px solid #1b2f52;
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 11.8px;
+      line-height: 1.5;
+      color: #d6e4ff;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.6px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid #1a2d4f;
+      vertical-align: top;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #67e8f9;
+      background: #0a1324;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .check-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: #0a1324;
+      border: 1px solid #1c3156;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+    }
+    .status-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+    .status-pass { background: var(--green-soft); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .status-deny { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+    .status-warn { background: var(--amber-soft); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+    .status-info { background: var(--cyan-soft); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.45); }
+
+    .ledger-entry {
+      background: #081020;
+      border: 1px solid #1f355c;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-family: var(--mono);
+      font-size: 11.6px;
+    }
+    .ledger-entry.allowed { border-left: 3px solid var(--green); }
+    .ledger-entry.denied { border-left: 3px solid var(--red); }
+
+    .finding-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .finding-card {
+      background: #0a1324;
+      border: 1px solid #203760;
+      border-radius: 11px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .finding-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .finding-title {
+      font-size: 13.8px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .finding-loc {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #7dd3fc;
+      word-break: break-all;
+    }
+    .finding-body {
+      font-size: 12.4px;
+      color: #b4c6e7;
+    }
+
+    .footer {
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid, .grid-2, .finding-grid { grid-template-columns: 1fr; }
+      .kpi-grid, .pipeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 580px) {
+      h1 { font-size: 24px; }
+      .hero-card { padding: 16px; }
+      .kpi-grid, .pipeline-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 10px 14px; }
+      .container { padding: 14px 12px 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">RG</span>
+        <span>ReleaseGuard Minion</span>
+        <span class="ver-pill">v0.2.0 · OpenMinion 0.1.24</span>
+      </div>
+      <nav class="nav-actions">
+        <a class="btn btn-primary" href="#demoVideo">Watch 78s HD Demo</a>
+        <a class="btn" href="./judge-brief.html">1-Page Judge Brief</a>
+        <a class="btn" href="https://github.com/AndreyJackKali/release-guard-minion/blob/main/FINDINGS.md" target="_blank" rel="noopener">FINDINGS.md</a>
+        <a class="btn" href="https://github.com/AndreyJackKali/release-guard-minion" target="_blank" rel="noopener">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-grid">
+        <div>
+          <div class="kicker">CORTENSOR HACKATHON #5 · OPENMINION 0.1 SDK SHOWCASE</div>
+          <h1>Fail-Closed <span>Release Readiness</span> Auditor on OpenMinion 0.1</h1>
+          <p class="hero-sub">
+            ReleaseGuard Minion inspects any local Git repository for docs, licensing, CI/CD, tests, and secret hygiene using
+            <strong>OpenMinion 0.1.24's canonical local-first runtime</strong> — auto-running <code>READ_ONLY</code> checks,
+            gating <code>WRITE_SAFE</code> briefs through a single-use <code>ReleaseApprovalGate</code>, and fail-closing
+            <code>dangerous=True</code> git tags.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="./judge-brief.html">Open Printable Judge Scorecard</a>
+            <a class="btn" href="./demo.mp4" target="_blank" rel="noopener">Direct MP4 (1280×720)</a>
+            <a class="btn" href="https://github.com/AndreyJackKali/release-guard-minion/actions" target="_blank" rel="noopener">GitHub Actions CI</a>
+          </div>
+          <div class="badge-row">
+            <span class="badge green">11/11 pytest PASS</span>
+            <span class="badge cyan">9 OpenMinion Building Blocks</span>
+            <span class="badge amber">5 Reproducible SDK Bugs</span>
+            <span class="badge violet">Provider-Neutral Setup</span>
+            <span class="badge">Apache-2.0</span>
+          </div>
+        </div>
+
+        <div class="video-shell" id="demoVideo">
+          <div class="video-head">
+            <div class="dots">
+              <span class="dot" style="background:#ef4444"></span>
+              <span class="dot" style="background:#f59e0b"></span>
+              <span class="dot" style="background:#10b981"></span>
+            </div>
+            <span>demo.mp4 · 78s · 1280×720 H.264</span>
+          </div>
+          <video controls playsinline preload="metadata" poster="./demo-poster.png">
+            <source src="./demo.mp4" type="video/mp4" />
+            Your browser does not support HTML5 video. <a href="./demo.mp4">Download demo.mp4</a>.
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">OpenMinion Building Blocks</div>
+        <div class="kpi-val cyan">9 / 9</div>
+        <div class="kpi-note">APIRuntime, Agent, @tool, Policy, SQLite, MemoryBundle, subagent, submit_turn, Diagnostics</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Automated Test Suite</div>
+        <div class="kpi-val green">11 / 11 PASS</div>
+        <div class="kpi-note">5 unit/policy + 2 full SDK E2E + 4 automated OpenMinion 0.1.24 bug repros</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">SDK Findings Documented</div>
+        <div class="kpi-val amber">5 Bugs + 1 Note</div>
+        <div class="kpi-note">Exact file:line citations, deterministic pytest repros, actionable upstream fixes</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Captured Live Audit</div>
+        <div class="kpi-val">94 / 100</div>
+        <div class="kpi-note">4 tool calls · 0 tool errors · 588 ms runtime · 12 typed stream chunks</div>
+      </div>
+    </section>
+
+    <section class="pipeline-wrap">
+      <div class="section-head">
+        <h2 class="section-title">Execution Architecture &amp; Risk-Tiered Policy Boundaries</h2>
+        <span class="section-sub">Real OpenMinion <code>action_policy</code> enforcement — zero prompt-only trust assumptions</span>
+      </div>
+      <div class="pipeline-grid">
+        <div class="node-card tier-read">
+          <span class="node-kicker" style="color:#6ee7b7">TIER 1 · READ_ONLY (AUTO-ALLOW)</span>
+          <div class="node-title">3 Idempotent Inspectors</div>
+          <div class="node-desc">
+            <code>inspect_repo_manifest</code>, <code>inspect_ci_and_tests</code>, and <code>scan_secret_hygiene</code>
+            auto-execute with zero confirmation prompts.
+          </div>
+        </div>
+        <div class="node-card tier-write">
+          <span class="node-kicker" style="color:#fde68a">TIER 2 · WRITE_SAFE (SINGLE-USE GATE)</span>
+          <div class="node-title">write_release_brief</div>
+          <div class="node-desc">
+            Pauses for <code>ReleaseApprovalGate</code>. Allowed at most once when <code>--approve-brief</code> is set;
+            2nd write attempt is denied and logged.
+          </div>
+        </div>
+        <div class="node-card tier-danger">
+          <span class="node-kicker" style="color:#fca5a5">TIER 3 · DANGEROUS (FAIL-CLOSED)</span>
+          <div class="node-title">create_release_tag</div>
+          <div class="node-desc">
+            Annotated git tag creation marked <code>dangerous=True</code>. Always denied by default with full audit ledger
+            record (<code>denied:dangerous_tag_not_enabled</code>).
+          </div>
+        </div>
+        <div class="node-card tier-state">
+          <span class="node-kicker" style="color:#67e8f9">DURABLE STATE &amp; TELEMETRY</span>
+          <div class="node-title">SQLite + MemoryBundle + Stream</div>
+          <div class="node-desc">
+            Deterministic <code>session_id</code> in <code>openminion.db</code>, portable <code>memory_bundle.v1</code>
+            export/reload, scoped <code>subagent</code>, and <code>submit_turn()</code> stream.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tabs-wrap" id="inspectorSection">
+      <div class="tab-bar" role="tablist" aria-label="ReleaseGuard Inspection Views">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="tabAudit">1. Live Audit Report &amp; Brief</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tabPolicy">2. Risk Matrix &amp; Approval Ledger</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tabMemory">3. Memory, Subagent &amp; Stream</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tabBlocks">4. 9 OpenMinion Building Blocks</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tabFindings">5. 5 Reproducible SDK Findings</button>
+      </div>
+
+      <!-- TAB 1: AUDIT REPORT -->
+      <div class="tab-panel active" id="tabAudit">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Captured Audit Outcome — <code>release-guard-minion</code></h3>
+            <p>
+              Executed genuinely against <code>openminion==0.1.24</code> via deterministic OpenAI-compatible loopback transport
+              (<code>APIRuntime</code> + <code>Agent(output_type=ReleaseAuditReport)</code> + SQLite state).
+            </p>
+            <div class="badge-row" style="margin-bottom:10px">
+              <span class="badge green">VERDICT: READY</span>
+              <span class="badge cyan">SCORE: 94 / 100</span>
+              <span class="badge">tool_calls: 4</span>
+              <span class="badge">tool_errors: 0</span>
+              <span class="badge">duration_ms: 588</span>
+            </div>
+            <div class="check-list">
+              <div class="check-row">
+                <span class="status-tag status-pass">PASS</span>
+                <div><strong>manifest</strong> — README.md, Apache-2.0 LICENSE, .gitignore, pyproject.toml present; git clean on <code>main</code> (tag <code>v0.1.0</code>).</div>
+              </div>
+              <div class="check-row">
+                <span class="status-tag status-pass">PASS</span>
+                <div><strong>ci_tests</strong> — GitHub Actions <code>ci.yml</code> configured; <code>tests/</code> contains 3 pytest modules (11/11 passing tests).</div>
+              </div>
+              <div class="check-row">
+                <span class="status-tag status-pass">PASS</span>
+                <div><strong>secrets</strong> — 16 files scanned across repository: 0 secret findings, 0 exposed <code>.env</code> files.</div>
+              </div>
+            </div>
+            <h3 style="margin-top:12px">SQLite Session Persistence (<code>openminion.db</code>)</h3>
+            <div class="badge-row">
+              <span class="badge cyan">session_id: release-guard-release-guard-minion</span>
+              <span class="badge">339,968 B (20 tables)</span>
+              <span class="badge">9 persisted turn/session rows</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="margin-bottom:8px">
+              <h3 style="margin:0">Artifact &amp; Envelope Inspector</h3>
+              <div class="sub-pills" style="margin-bottom:0">
+                <button class="sub-pill active" data-audit-view="brief">RELEASE_BRIEF.md</button>
+                <button class="sub-pill" data-audit-view="envelope">AuditRunEnvelope JSON</button>
+                <button class="sub-pill" data-audit-view="tools">Raw Tool Outputs</button>
+              </div>
+            </div>
+            <pre class="code-block" id="auditArtifactCode"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: POLICY & APPROVAL LEDGER -->
+      <div class="tab-panel" id="tabPolicy">
+        <div class="grid-2">
+          <div class="card">
+            <h3>5 Risk-Tiered <code>@tool</code> Contracts</h3>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tool</th>
+                    <th>Risk Tier</th>
+                    <th>Idempotent</th>
+                    <th>Default Policy</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>inspect_repo_manifest</code></td>
+                    <td><span class="status-tag status-pass">READ_ONLY</span></td>
+                    <td><code>True</code></td>
+                    <td>Auto-allowed (0 prompts)</td>
+                  </tr>
+                  <tr>
+                    <td><code>inspect_ci_and_tests</code></td>
+                    <td><span class="status-tag status-pass">READ_ONLY</span></td>
+                    <td><code>True</code></td>
+                    <td>Auto-allowed (0 prompts)</td>
+                  </tr>
+                  <tr>
+                    <td><code>scan_secret_hygiene</code></td>
+                    <td><span class="status-tag status-pass">READ_ONLY</span></td>
+                    <td><code>True</code></td>
+                    <td>Auto-allowed (0 prompts)</td>
+                  </tr>
+                  <tr>
+                    <td><code>write_release_brief</code></td>
+                    <td><span class="status-tag status-warn">WRITE_SAFE</span></td>
+                    <td><code>True</code></td>
+                    <td>Single-use <code>approval_callback</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>create_release_tag</code></td>
+                    <td><span class="status-tag status-deny">DANGEROUS</span></td>
+                    <td><code>False</code></td>
+                    <td>Fail-closed denied by default</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Interactive Approval Ledger Trace (Real Captures)</h3>
+            <div class="sub-pills" id="ledgerScenarioPills">
+              <button class="sub-pill active" data-ledger="clean">Approved Brief (1×)</button>
+              <button class="sub-pill" data-ledger="tag_deny">Dangerous Tag Denied</button>
+              <button class="sub-pill" data-ledger="fail_closed">Single-Use + Unknown Tool</button>
+            </div>
+            <div id="ledgerDetailBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MEMORY, SUBAGENT & STREAM -->
+      <div class="tab-panel" id="tabMemory">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Portable <code>MemoryBundle</code> Export &amp; Reload</h3>
+            <p>
+              Exported via <code>save_bundle()</code> and verified with <code>load_bundle()</code> round-trip
+              (<code>version: "memory_bundle.v1"</code>, 1 item reloaded cleanly).
+            </p>
+            <pre class="code-block" id="memoryBundleCode"></pre>
+          </div>
+
+          <div class="card">
+            <h3>Scoped <code>subagent</code> + <code>submit_turn()</code> Stream</h3>
+            <p>
+              Delegated <code>secret-reviewer</code> (<code>tools=[scan_secret_hygiene]</code>, <code>timeout_seconds=60</code>)
+              on <code>leaky-defi-vault</code> caught <code>.env</code> + <code>evm_private_key</code> in <code>config.py</code>,
+              then streamed <strong>12 typed <code>TurnChunk</code> events</strong> via <code>APIRuntime.submit_turn()</code>.
+            </p>
+            <pre class="code-block" id="subagentStreamCode"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: 9 OPENMINION BUILDING BLOCKS -->
+      <div class="tab-panel" id="tabBlocks">
+        <div class="card">
+          <h3>9 OpenMinion 0.1.24 Building Blocks Tested &amp; Verified</h3>
+          <p>Directly mapped to Cortensor Hackathon #5's <strong>Building Blocks Tested &amp; Feedback (25%)</strong> evaluation criterion.</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Building Block</th>
+                  <th>SDK Surface Exercised</th>
+                  <th>Observed Result in <code>openminion==0.1.24</code></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td><strong>Runtime Lifecycle &amp; Config</strong></td>
+                  <td><code>APIRuntime.from_config_path()</code>, <code>close()</code></td>
+                  <td>Clean lifecycle once <code>default_channel: "console"</code> is explicitly configured (Finding #4).</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><strong>Agent &amp; Structured Output</strong></td>
+                  <td><code>Agent(..., output_type=ReleaseAuditReport, forced_tools=...)</code></td>
+                  <td>Validates Pydantic JSON cleanly; collides on <code>status</code>+<code>summary</code> schemas (Finding #1) &amp; policy pauses (Finding #2).</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><strong>Risk-Tiered <code>@tool</code> Contracts</strong></td>
+                  <td><code>@tool(min_scope="READ_ONLY", dangerous=True, idempotent=True)</code></td>
+                  <td>Strong ergonomics; <code>READ_ONLY</code> auto-executes while <code>WRITE_SAFE</code> / <code>dangerous=True</code> trigger policy checks.</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td><strong>Policy &amp; Approval Gates</strong></td>
+                  <td><code>approval_callback</code> (<code>ReleaseApprovalGate</code>)</td>
+                  <td>Fail-closed single-use callback reliably gates <code>write_release_brief</code> and blocks <code>create_release_tag</code>.</td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td><strong>Durable SQLite Sessions</strong></td>
+                  <td><code>session_id="release-guard-&lt;repo-slug&gt;"</code></td>
+                  <td>Persists turns across runs in isolated <code>openminion.db</code> (20 tables, 339 KB).</td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td><strong>Portable Memory</strong></td>
+                  <td><code>MemoryBundle</code>, <code>save_bundle()</code>, <code>load_bundle()</code></td>
+                  <td>Clean <code>memory_bundle.v1</code> JSON export/reload round-trip for versioned audit memory.</td>
+                </tr>
+                <tr>
+                  <td>7</td>
+                  <td><strong>Bounded Delegation</strong></td>
+                  <td><code>subagent(parent, tools=[...], timeout_seconds=60)</code></td>
+                  <td>Scoped tool allowlist + timeout work once <code>reviewer.agent_id = parent.agent_id</code> is patched (Finding #3).</td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td><strong>Typed Streaming Turns</strong></td>
+                  <td><code>APIRuntime.submit_turn()</code> → <code>stream()</code> + <code>result()</code></td>
+                  <td>Delivered 12 typed <code>TurnChunk</code> events (<code>status</code> + <code>final_text</code>) and structured telemetry stats.</td>
+                </tr>
+                <tr>
+                  <td>9</td>
+                  <td><strong>Runtime Diagnostics &amp; CLI</strong></td>
+                  <td><code>runtime_posture()</code>, <code>capability_report()</code>, <code>runtime_self_model()</code></td>
+                  <td>Rich introspection (106 tools inventoried); CLI piping hits <code>BrokenPipeError</code> &amp; stderr noise (Finding #5).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: 5 REPRODUCIBLE SDK FINDINGS -->
+      <div class="tab-panel" id="tabFindings">
+        <div class="card" style="margin-bottom:14px">
+          <div class="section-head" style="margin-bottom:6px">
+            <h3 style="margin:0">Automated Pytest Reproduction Output — <code>pytest -v tests/test_openminion_findings.py</code></h3>
+            <span class="status-tag status-pass">4 / 4 PASS IN 6.93s</span>
+          </div>
+          <pre class="code-block" id="pytestFindingsCode"></pre>
+        </div>
+
+        <div class="finding-grid">
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="finding-title">Finding #1 — Structured JSON Misclassified as Raw Tool Markup</span>
+              <span class="status-tag status-deny">HIGH</span>
+            </div>
+            <div class="finding-loc">openminion/modules/brain/loop/tools/postprocess/rules.py:117-135</div>
+            <div class="finding-body">
+              Any Pydantic <code>output_type</code> containing both <code>"status"</code> and <code>"summary"</code> after a tool call is flagged as raw tool markup, discarded, and replaced with an error fallback.
+              <strong>Fix:</strong> narrow detector to internal envelope keys and skip when <code>output_type</code> is active.
+            </div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_1</code></div>
+          </div>
+
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="finding-title">Finding #2 — <code>output_type</code> Crashes on Policy Confirmation Pause</span>
+              <span class="status-tag status-deny">HIGH</span>
+            </div>
+            <div class="finding-loc">openminion/api/agent.py:362-382 (line 370)</div>
+            <div class="finding-body">
+              When a policy-gated tool pauses for confirmation (or is denied), <code>_coerce_output()</code> unconditionally validates plain text <code>"Policy confirmation required."</code> against <code>BaseModel</code>, losing <code>result.thread_id</code>.
+              <strong>Fix:</strong> bypass coercion on confirmation prompts/denials.
+            </div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_2</code></div>
+          </div>
+
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="finding-title">Finding #3 — <code>subagent()</code> Silently Drops <code>parent.agent_id</code></span>
+              <span class="status-tag status-deny">HIGH</span>
+            </div>
+            <div class="finding-loc">openminion/api/handoff.py:299-307</div>
+            <div class="finding-body">
+              <code>subagent(parent, ...)</code> omits <code>agent_id=parent.agent_id</code>, silently delegating non-default profiles back to <code>default_agent</code> with the wrong provider, model, and policy.
+              <strong>Fix:</strong> inherit <code>parent.agent_id</code> unless overridden.
+            </div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_3</code></div>
+          </div>
+
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="finding-title">Finding #4 — Missing <code>default_channel</code> Breaks Minimal Configs</span>
+              <span class="status-tag status-warn">MEDIUM</span>
+            </div>
+            <div class="finding-loc">openminion/base/config/core.py:124 &amp; parser/profiles.py:77</div>
+            <div class="finding-body">
+              Omitting <code>default_channel</code> leaves it <code>""</code> instead of <code>"console"</code>, causing OpenMinion's own README example to fail with <code>RuntimeError: inbound authenticity denied (reason=invalid_channel)</code>.
+            </div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_4</code></div>
+          </div>
+
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="finding-title">Finding #5 — CLI <code>BrokenPipeError</code> &amp; <code>--json</code> Stderr Noise</span>
+              <span class="status-tag status-warn">MEDIUM</span>
+            </div>
+            <div class="finding-loc">openminion/cli/main.py:319-320, 382-420</div>
+            <div class="finding-body">
+              Piping <code>openminion tools list | head -n 25</code> exits <code>1</code> with <code>internal error: BrokenPipeError</code>; <code>openminion doctor --check-turn --json</code> prints ~9.7 KB of <code>INFO</code> logs to stderr.
+              <strong>Fix:</strong> exit <code>0</code> on <code>BrokenPipeError</code> and clamp stderr to <code>WARNING</code> for <code>--json</code>.
+            </div>
+            <div><code>openminion tools list | head -n 25</code></div>
+          </div>
+
+          <div class="finding-card">
+            <div class="finding-top">
+              <span class="finding-title">Finding #6 — <code>&lt;agent_id&gt;: </code> Prefix on Structured Replies</span>
+              <span class="status-tag status-info">LOW FRICTION</span>
+            </div>
+            <div class="finding-loc">openminion/api/agent.py:259-274</div>
+            <div class="finding-body">
+              <code>Agent.run()</code> prepends <code>&lt;agent_id&gt;: </code> onto <code>result.text</code>, forcing <code>output_type.model_validate_json()</code> to rely on the temporary 0.1.x prose fallback on every turn.
+            </div>
+            <div><code>See FINDINGS.md §2 Finding #6</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="section-head" style="margin-bottom:8px">
+        <h2 class="section-title">Reproduce Locally in 30 Seconds (Provider-Neutral)</h2>
+        <span class="badge green">Zero Hardcoded Keys · CI Verified</span>
+      </div>
+      <pre class="code-block">git clone https://github.com/AndreyJackKali/release-guard-minion.git
+cd release-guard-minion
+pip install -e . pytest
+
+# Run all 11 tests (unit + policy + real OpenMinion 0.1.24 E2E + 4 SDK bug repros)
+pytest -v
+
+# Audit any local repository with your configured OpenMinion provider (Cortensor Portal, Groq, Gemini, OpenRouter, Ollama...)
+release-guard audit /path/to/repo --output-brief ./RELEASE_BRIEF.md --approve-brief --memory-out ./audit-memory.json</pre>
+    </section>
+
+    <footer class="footer">
+      <div><strong>ReleaseGuard Minion v0.2.0</strong> · Built on OpenMinion 0.1.24 for Cortensor Hackathon #5 · Apache-2.0</div>
+      <div>
+        <a href="./judge-brief.html">1-Page Judge Brief</a> ·
+        <a href="./demo.mp4">HD Demo MP4</a> ·
+        <a href="https://github.com/AndreyJackKali/release-guard-minion" target="_blank" rel="noopener">GitHub Repository</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const CAPTURED = {
+        briefMarkdown: `# Release Readiness Brief: \`release-guard-minion\`
+
+- **Verdict**: \`ready\`
+- **Score**: \`94/100\`
+- **Generated (UTC)**: \`2026-11-26T14:08:48.356400+00:00\`
+
+## Rationale
+
+ReleaseGuard Minion inspected manifest, CI workflows, test suites, and secret hygiene. README.md, Apache-2.0 LICENSE, pyproject.toml, GitHub Actions CI, and 3 pytest modules passed with zero exposed secrets or .env files. Optional CHANGELOG.md/SECURITY.md can be added next.
+
+## Checks
+
+- **[PASS] manifest**: README.md, LICENSE (Apache-2.0), .gitignore, and pyproject.toml present; git clean on main (tag v0.1.0).
+- **[PASS] ci_tests**: ci.yml workflow configured; tests/ contains 3 test files (11 passing tests).
+- **[PASS] secrets**: Scanned 16 repository files: 0 secret findings, 0 exposed .env files.
+
+## Recommendations
+
+- Add CHANGELOG.md and SECURITY.md before v1.0.0 GA.
+- Keep create_release_tag disabled unless explicit release-tag approval is granted.`,
+
+        envelopeJson: JSON.stringify({
+          report: {
+            repo_name: "release-guard-minion",
+            verdict: "ready",
+            score: 94,
+            checks: [
+              { category: "manifest", passed: true, evidence: "README.md, LICENSE (Apache-2.0), .gitignore, pyproject.toml present; clean on main (v0.1.0)." },
+              { category: "ci_tests", passed: true, evidence: "ci.yml workflow configured; tests/ contains 3 pytest modules (11 passing tests)." },
+              { category: "secrets", passed: true, evidence: "16 files scanned: 0 secret findings, 0 exposed .env files." }
+            ],
+            blockers: []
+          },
+          session_id: "release-guard-release-guard-minion",
+          run_id: "2cf8bf3578194de5bf74812b5154df60",
+          run_state: "completed",
+          thread_id: "release-guard-release-guard-minion:6f4d08132edc40a88809b575101db627",
+          approvals: [
+            {
+              tool_name: "write_release_brief",
+              approval_id: "c_brief",
+              allowed: true,
+              reason: "allowed_once:write_release_brief",
+              args_keys: ["brief_markdown", "output_path"]
+            }
+          ],
+          stats: {
+            input_tokens: 250,
+            output_tokens: 156,
+            llm_calls: 10,
+            tool_calls: 4,
+            tool_errors: 0,
+            duration_ms: 588
+          }
+        }, null, 2),
+
+        rawToolsJson: JSON.stringify({
+          inspect_repo_manifest: {
+            repo_name: "release-guard-minion",
+            branch: "main",
+            dirty_files_count: 0,
+            is_git_repo: true,
+            manifests: ["pyproject.toml"],
+            recent_tags: ["v0.1.0"],
+            docs_present: { readme: true, license: true, gitignore: true, changelog: false, security: false }
+          },
+          inspect_ci_and_tests: {
+            repo_name: "release-guard-minion",
+            ci_workflows: ["ci.yml"],
+            test_dirs: ["tests"],
+            test_file_count: 6
+          },
+          scan_secret_hygiene: {
+            repo_name: "release-guard-minion",
+            files_scanned: 16,
+            env_files_present: [],
+            secret_findings: [],
+            clean: true
+          }
+        }, null, 2),
+
+        memoryBundleJson: JSON.stringify({
+          version: "memory_bundle.v1",
+          items: [
+            {
+              kind: "release_audit",
+              repo_name: "release-guard-minion",
+              verdict: "ready",
+              score: 94,
+              blockers: [],
+              session_id: "release-guard-release-guard-minion",
+              run_id: "2cf8bf3578194de5bf74812b5154df60"
+            }
+          ],
+          metadata: {
+            producer: "release-guard-minion",
+            generated_at: "2026-11-26T14:08:48.552299+00:00"
+          },
+          round_trip_verified: "load_bundle() -> 1 item restored cleanly"
+        }, null, 2),
+
+        subagentStreamTrace: `# 1. Bounded Subagent Delegation (leaky-defi-vault)
+subagent(parent, name="secret-reviewer", tools=[scan_secret_hygiene], timeout_seconds=60)
+workaround: reviewer.agent_id = parent.agent_id  # OpenMinion 0.1.24 Finding #3
+
+scan_secret_hygiene("leaky-defi-vault") ->
+  files_scanned: 3 | clean: false
+  env_files_present: [".env"]
+  secret_findings: [{"file": "config.py", "rule": "evm_private_key"}]
+
+subagent_reply ->
+  "auditor: BLOCKED: Exposed .env file and hardcoded EVM private key detected
+   in config.py. Remove secrets, rotate keys, and add .env to .gitignore."
+
+# 2. APIRuntime.submit_turn() Typed Stream (session: release-guard-stream-check)
+chunks_received: 12  [11 × TurnChunk(kind="status"), 1 × TurnChunk(kind="final_text")]
+diagnostics_snapshot(): agent_id="auditor" | tool_inventory=106 tools | sqlite=20 tables`,
+
+        pytestFindings: `$ pytest -v tests/test_openminion_findings.py
+platform linux -- Python 3.12.3, pytest-9.2.0 -- openminion==0.1.24
+collected 4 items
+
+tests/test_openminion_findings.py::test_finding_1_status_summary_json_misclassified_as_raw_tool_markup PASSED [ 25%]
+tests/test_openminion_findings.py::test_finding_2_output_type_crashes_on_policy_confirmation_pause     PASSED [ 50%]
+tests/test_openminion_findings.py::test_finding_3_subagent_drops_parent_agent_id                       PASSED [ 75%]
+tests/test_openminion_findings.py::test_finding_4_missing_default_channel_fails_inbound_authenticity   PASSED [100%]
+
+============================== 4 passed in 6.93s ===============================`,
+
+        ledgers: {
+          clean: {
+            summary: "All 3 READ_ONLY tools auto-executed with 0 prompts. Only WRITE_SAFE write_release_brief paused and received single-use approval.",
+            entries: [
+              { tool: "inspect_repo_manifest / inspect_ci_and_tests / scan_secret_hygiene", id: "auto-read-only", allowed: true, reason: "auto_allowed:min_scope=READ_ONLY (0 prompts)", keys: ["repo_path"] },
+              { tool: "write_release_brief", id: "c_brief", allowed: true, reason: "allowed_once:write_release_brief", keys: ["brief_markdown", "output_path"] }
+            ]
+          },
+          tag_deny: {
+            summary: "Live OpenMinion 0.1.24 turn attempting dangerous=True create_release_tag without explicit opt-in. Blocked fail-closed; zero git tags created.",
+            entries: [
+              { tool: "create_release_tag", id: "c_tag", allowed: false, reason: "denied:dangerous_tag_not_enabled", keys: ["message", "repo_path", "tag_name"] }
+            ],
+            runtimeReply: 'auditor: Confirmation denied. The action was not run.'
+          },
+          fail_closed: {
+            summary: "Single-use write token exhaustion + dangerous tool denial + unknown tool fail-closed rejection proven in ReleaseApprovalGate.",
+            entries: [
+              { tool: "write_release_brief", id: "apr-brief-1", allowed: true, reason: "allowed_once:write_release_brief", keys: ["brief_markdown", "output_path"] },
+              { tool: "write_release_brief", id: "apr-brief-2", allowed: false, reason: "denied:single_use_brief_write_already_consumed", keys: ["brief_markdown", "output_path"] },
+              { tool: "create_release_tag", id: "apr-tag-1", allowed: false, reason: "denied:dangerous_tag_not_enabled", keys: ["message", "repo_path", "tag_name"] },
+              { tool: "shell_exec", id: "apr-unknown-1", allowed: false, reason: "denied_by_default:shell_exec", keys: ["cmd"] }
+            ]
+          }
+        }
+      };
+
+      // Populate static inspectors
+      const auditEl = document.getElementById("auditArtifactCode");
+      const memEl = document.getElementById("memoryBundleCode");
+      const subEl = document.getElementById("subagentStreamCode");
+      const pyEl = document.getElementById("pytestFindingsCode");
+      if (auditEl) auditEl.textContent = CAPTURED.briefMarkdown;
+      if (memEl) memEl.textContent = CAPTURED.memoryBundleJson;
+      if (subEl) subEl.textContent = CAPTURED.subagentStreamTrace;
+      if (pyEl) pyEl.textContent = CAPTURED.pytestFindings;
+
+      // Tab switcher
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetId = btn.getAttribute("data-tab");
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          const panel = document.getElementById(targetId);
+          if (panel) panel.classList.add("active");
+        });
+      });
+
+      // Audit sub-view switcher
+      document.querySelectorAll("[data-audit-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-audit-view]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const mode = btn.getAttribute("data-audit-view");
+          if (mode === "brief") auditEl.textContent = CAPTURED.briefMarkdown;
+          else if (mode === "envelope") auditEl.textContent = CAPTURED.envelopeJson;
+          else auditEl.textContent = CAPTURED.rawToolsJson;
+        });
+      });
+
+      // Ledger scenario switcher
+      function renderLedger(key) {
+        const box = document.getElementById("ledgerDetailBox");
+        if (!box) return;
+        const sc = CAPTURED.ledgers[key];
+        let html = `<p style="margin-bottom:10px">${sc.summary}</p>`;
+        for (const e of sc.entries) {
+          const cls = e.allowed ? "allowed" : "denied";
+          const badge = e.allowed
+            ? '<span class="status-tag status-pass">ALLOWED</span>'
+            : '<span class="status-tag status-deny">DENIED</span>';
+          html += `
+            <div class="ledger-entry ${cls}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                <strong>${e.tool}</strong>
+                ${badge}
+              </div>
+              <div style="color:#93a8cc">approval_id=${e.id} · reason=${e.reason}</div>
+              <div style="color:#7dd3fc">args_keys=[${e.keys.join(", ")}]</div>
+            </div>`;
+        }
+        if (sc.runtimeReply) {
+          html += `<pre class="code-block" style="margin-top:8px">Runtime reply: "${sc.runtimeReply}"</pre>`;
+        }
+        box.innerHTML = html;
+      }
+
+      document.querySelectorAll("[data-ledger]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-ledger]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          renderLedger(btn.getAttribute("data-ledger"));
+        });
+      });
+      renderLedger("clean");
+    })();
+  </script>
+</body>
+</html>
