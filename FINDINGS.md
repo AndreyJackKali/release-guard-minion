@@ -18,7 +18,18 @@ Prepared for **Cortensor Hackathon #5** (tested against `openminion==0.1.24`, co
 
 ---
 
-## 2. Reproducible Bugs & Rough Edges Found (Automated Pytest Repros Included)
+## 2. Reproducible Bugs & Rough Edges Found (Upstream Issues, Fix PRs & Automated Pytest Repros)
+
+### Upstream Contributions Filed on `openminion/openminion`
+
+| Finding | Upstream Issue | Upstream Bug-Fix PR | Verification |
+|---|---|---|---|
+| **#1 (High)** Raw-tool-markup false positive on `status`+`summary` JSON | [openminion/openminion#884](https://github.com/openminion/openminion/issues/884) | — (minimal repro + fix design) | `pytest -v tests/test_openminion_findings.py -k test_finding_1` |
+| **#2 (High)** `Agent(output_type=BaseModel)` crashes on policy confirmation pause/denial | [openminion/openminion#883](https://github.com/openminion/openminion/issues/883) | — (minimal repro + fix design) | `pytest -v tests/test_openminion_findings.py -k test_finding_2` |
+| **#3 (High)** `subagent()` silently drops `parent.agent_id` | *(tracked upstream)* | [openminion/openminion#732](https://github.com/openminion/openminion/pull/732) *(existing community PR)* | `pytest -v tests/test_openminion_findings.py -k test_finding_3` |
+| **#4 (Medium)** Missing `default_channel` breaks minimal configs | [openminion/openminion#874](https://github.com/openminion/openminion/issues/874) | [openminion/openminion#864](https://github.com/openminion/openminion/pull/864) *(existing community PR)* | `pytest -v tests/test_openminion_findings.py -k test_finding_4` |
+| **#5a (Medium)** CLI `BrokenPipeError` caught as internal error (`exit 1`) | [openminion/openminion#881](https://github.com/openminion/openminion/issues/881) | **[openminion/openminion#885](https://github.com/openminion/openminion/pull/885)** *(36/36 tests PASS)* | `openminion tools list \| head -n 5` |
+| **#5b (Medium)** `openminion doctor --json` emits ~10 KB `INFO` stderr logs | [openminion/openminion#882](https://github.com/openminion/openminion/issues/882) | **[openminion/openminion#886](https://github.com/openminion/openminion/pull/886)** *(29/29 tests PASS)* | `openminion doctor --check-turn --json` |
 
 Every SDK finding below (#1–#4) has an automated deterministic reproduction test in [`tests/test_openminion_findings.py`](./tests/test_openminion_findings.py) passing against `openminion==0.1.24`:
 

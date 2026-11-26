@@ -934,7 +934,7 @@
               Any Pydantic <code>output_type</code> containing both <code>"status"</code> and <code>"summary"</code> after a tool call is flagged as raw tool markup, discarded, and replaced with an error fallback.
               <strong>Fix:</strong> narrow detector to internal envelope keys and skip when <code>output_type</code> is active.
             </div>
-            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_1</code></div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_1</code> · <a href="https://github.com/openminion/openminion/issues/884" target="_blank" rel="noopener">Upstream Issue #884</a></div>
           </div>
 
           <div class="finding-card">
@@ -947,7 +947,7 @@
               When a policy-gated tool pauses for confirmation (or is denied), <code>_coerce_output()</code> unconditionally validates plain text <code>"Policy confirmation required."</code> against <code>BaseModel</code>, losing <code>result.thread_id</code>.
               <strong>Fix:</strong> bypass coercion on confirmation prompts/denials.
             </div>
-            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_2</code></div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_2</code> · <a href="https://github.com/openminion/openminion/issues/883" target="_blank" rel="noopener">Upstream Issue #883</a></div>
           </div>
 
           <div class="finding-card">
@@ -960,7 +960,7 @@
               <code>subagent(parent, ...)</code> omits <code>agent_id=parent.agent_id</code>, silently delegating non-default profiles back to <code>default_agent</code> with the wrong provider, model, and policy.
               <strong>Fix:</strong> inherit <code>parent.agent_id</code> unless overridden.
             </div>
-            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_3</code></div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_3</code> · <a href="https://github.com/openminion/openminion/pull/732" target="_blank" rel="noopener">Tracked in PR #732</a></div>
           </div>
 
           <div class="finding-card">
@@ -972,20 +972,20 @@
             <div class="finding-body">
               Omitting <code>default_channel</code> leaves it <code>""</code> instead of <code>"console"</code>, causing OpenMinion's own README example to fail with <code>RuntimeError: inbound authenticity denied (reason=invalid_channel)</code>.
             </div>
-            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_4</code></div>
+            <div><code>pytest -v tests/test_openminion_findings.py -k test_finding_4</code> · <a href="https://github.com/openminion/openminion/issues/874" target="_blank" rel="noopener">Issue #874</a></div>
           </div>
 
           <div class="finding-card">
             <div class="finding-top">
               <span class="finding-title">Finding #5 — CLI <code>BrokenPipeError</code> &amp; <code>--json</code> Stderr Noise</span>
-              <span class="status-tag status-warn">MEDIUM</span>
+              <span class="status-tag status-pass">FIXED IN PR #885 &amp; #886</span>
             </div>
-            <div class="finding-loc">openminion/cli/main.py:319-320, 382-420</div>
+            <div class="finding-loc">openminion/cli/main.py:319-420 &amp; cli/commands/doctor.py:194-199</div>
             <div class="finding-body">
-              Piping <code>openminion tools list | head -n 25</code> exits <code>1</code> with <code>internal error: BrokenPipeError</code>; <code>openminion doctor --check-turn --json</code> prints ~9.7 KB of <code>INFO</code> logs to stderr.
-              <strong>Fix:</strong> exit <code>0</code> on <code>BrokenPipeError</code> and clamp stderr to <code>WARNING</code> for <code>--json</code>.
+              Piping <code>openminion tools list | head -n 25</code> exits <code>1</code> with <code>internal error: BrokenPipeError</code>; <code>openminion doctor --check-turn --json</code> prints ~10.4 KB of <code>INFO</code> logs to stderr.
+              <strong>Upstream fixes submitted:</strong> <a href="https://github.com/openminion/openminion/pull/885" target="_blank" rel="noopener">PR #885</a> (Fixes <a href="https://github.com/openminion/openminion/issues/881" target="_blank" rel="noopener">#881</a>, 36/36 tests) &amp; <a href="https://github.com/openminion/openminion/pull/886" target="_blank" rel="noopener">PR #886</a> (Fixes <a href="https://github.com/openminion/openminion/issues/882" target="_blank" rel="noopener">#882</a>, 29/29 tests).
             </div>
-            <div><code>openminion tools list | head -n 25</code></div>
+            <div><code>openminion tools list | head -n 5</code> · <a href="https://github.com/openminion/openminion/pull/885" target="_blank" rel="noopener">PR #885</a> · <a href="https://github.com/openminion/openminion/pull/886" target="_blank" rel="noopener">PR #886</a></div>
           </div>
 
           <div class="finding-card">

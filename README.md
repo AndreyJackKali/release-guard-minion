@@ -8,7 +8,7 @@ An inspectable, permission-gated **Repository & Web3/OSS Release Readiness Audit
 - **Live Interactive Showcase (GitHub Pages):** [andreyjackkali.github.io/release-guard-minion](https://andreyjackkali.github.io/release-guard-minion/)
 - **78s HD Demo Video (1280×720 H.264):** [`docs/demo.mp4`](https://andreyjackkali.github.io/release-guard-minion/demo.mp4)
 - **1-Page Printable Judge Brief & Rubric Scorecard:** [`judge-brief.html`](https://andreyjackkali.github.io/release-guard-minion/judge-brief.html)
-- **Building Blocks Tested & OpenMinion `0.1.24` Findings (5 Reproducible Bugs + Pytest Repros):** [`FINDINGS.md`](./FINDINGS.md)
+- **Building Blocks Tested & OpenMinion `0.1.24` Findings:** [`FINDINGS.md`](./FINDINGS.md) — **4 original upstream issues** ([#881](https://github.com/openminion/openminion/issues/881), [#882](https://github.com/openminion/openminion/issues/882), [#883](https://github.com/openminion/openminion/issues/883), [#884](https://github.com/openminion/openminion/issues/884)) + **2 upstream bug-fix PRs** ([PR #885](https://github.com/openminion/openminion/pull/885), [PR #886](https://github.com/openminion/openminion/pull/886))!
 
 ## What It Does
 
