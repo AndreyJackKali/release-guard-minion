@@ -21,4 +21,8 @@ jobs:
       - name: Run unit, SDK integration, and OpenMinion findings test suite
         run: pytest -v
       - name: Smoke test CLI diagnostics JSON
-        run: release-guard diagnostics | python -c "import sys, json; d=json.load(sys.stdin); assert 'posture' in d or 'capabilities' in d or len(d)>0; print('CLI diagnostics OK:', list(d.keys()))"
+        run: |
+          export OPENMINION_HOME="$(mktemp -d)"
+          export OPENMINION_DATA_ROOT="$OPENMINION_HOME/data"
+          openminion config init --provider echo
+          release-guard diagnostics | python -c "import sys, json; d=json.load(sys.stdin); assert 'runtime_posture' in d or 'posture' in d or len(d)>0; print('CLI diagnostics OK:', list(d.keys()))"
